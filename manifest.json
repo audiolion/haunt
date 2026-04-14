@@ -1,0 +1,60 @@
+{
+  "display_information": {
+    "name": "Haunt",
+    "description": "Haunts code reviewers with escalating spooky reminders until they review PRs",
+    "background_color": "#1a1a2e"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "haunt",
+      "always_online": true
+    },
+    "slash_commands": [
+      {
+        "command": "/haunt-banish",
+        "description": "Lift a curse (exorcise a haunting)",
+        "usage_hint": "[PR_URL | all]",
+        "should_escape": false
+      },
+      {
+        "command": "/haunt-status",
+        "description": "View all active hauntings",
+        "usage_hint": "[me]",
+        "should_escape": false
+      },
+      {
+        "command": "/haunt-collection",
+        "description": "View your tarot card collection",
+        "usage_hint": "[me]",
+        "should_escape": false
+      }
+    ]
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "app_mentions:read",
+        "chat:write",
+        "channels:history",
+        "groups:history",
+        "commands",
+        "users:read"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "bot_events": [
+        "app_mention",
+        "message.channels",
+        "message.groups"
+      ]
+    },
+    "interactivity": {
+      "is_enabled": false
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": true,
+    "token_rotation_enabled": false
+  }
+}
