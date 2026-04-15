@@ -62,7 +62,76 @@ export function initDatabase(): Database.Database {
       times_drawn   INTEGER NOT NULL DEFAULT 1,
       PRIMARY KEY (user_id, card_name)
     );
+
+    CREATE TABLE IF NOT EXISTS spirit_points (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id     TEXT NOT NULL,
+      amount      INTEGER NOT NULL,
+      reason      TEXT NOT NULL,
+      haunting_id INTEGER,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (haunting_id) REFERENCES hauntings(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sp_user ON spirit_points(user_id);
+
+    CREATE TABLE IF NOT EXISTS user_stats (
+      user_id            TEXT PRIMARY KEY,
+      total_sp           INTEGER NOT NULL DEFAULT 0,
+      packs_earned       INTEGER NOT NULL DEFAULT 0,
+      packs_opened       INTEGER NOT NULL DEFAULT 0,
+      times_haunted      INTEGER NOT NULL DEFAULT 0,
+      times_invoked      INTEGER NOT NULL DEFAULT 0,
+      fast_reviews       INTEGER NOT NULL DEFAULT 0,
+      hauntings_resolved INTEGER NOT NULL DEFAULT 0,
+      last_haunted_at    TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS rune_collection (
+      user_id       TEXT NOT NULL,
+      rune_name     TEXT NOT NULL,
+      level         INTEGER NOT NULL DEFAULT 1,
+      first_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_drawn_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (user_id, rune_name)
+    );
+
+    CREATE TABLE IF NOT EXISTS relic_collection (
+      user_id     TEXT NOT NULL,
+      relic_name  TEXT NOT NULL,
+      earned_at   TEXT NOT NULL DEFAULT (datetime('now')),
+      achievement TEXT NOT NULL,
+      PRIMARY KEY (user_id, relic_name)
+    );
+
+    CREATE TABLE IF NOT EXISTS achievements (
+      user_id      TEXT NOT NULL,
+      achievement  TEXT NOT NULL,
+      progress     INTEGER NOT NULL DEFAULT 0,
+      target       INTEGER NOT NULL,
+      completed_at TEXT,
+      PRIMARY KEY (user_id, achievement)
+    );
+
+    CREATE TABLE IF NOT EXISTS booster_packs (
+      id        INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id   TEXT NOT NULL,
+      pack_type TEXT NOT NULL,
+      earned_at TEXT NOT NULL DEFAULT (datetime('now')),
+      opened_at TEXT,
+      contents  TEXT,
+      chosen    TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_packs_user_unopened
+      ON booster_packs(user_id) WHERE opened_at IS NULL;
   `);
+
+  // Add review_duration_minutes to hauntings if it doesn't exist
+  const columns = db.pragma('table_info(hauntings)') as { name: string }[];
+  if (!columns.some((c) => c.name === 'review_duration_minutes')) {
+    db.exec('ALTER TABLE hauntings ADD COLUMN review_duration_minutes INTEGER');
+  }
 
   return db;
 }

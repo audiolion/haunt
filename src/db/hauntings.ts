@@ -59,21 +59,25 @@ export function getAllActiveHauntings(): Haunting[] {
   ).all() as Haunting[];
 }
 
+function computeDurationMinutes(createdAt: string): number {
+  const created = new Date(createdAt + 'Z').getTime();
+  return Math.floor((Date.now() - created) / (1000 * 60));
+}
+
 export function resolveHaunting(id: number, resolvedBy: ResolvedBy): void {
   const db = getDatabase();
+  const haunting = db.prepare('SELECT created_at FROM hauntings WHERE id = ?').get(id) as { created_at: string } | undefined;
+  const duration = haunting ? computeDurationMinutes(haunting.created_at) : null;
   db.prepare(
-    "UPDATE hauntings SET resolved_at = datetime('now'), resolved_by = ? WHERE id = ? AND resolved_at IS NULL"
-  ).run(resolvedBy, id);
+    "UPDATE hauntings SET resolved_at = datetime('now'), resolved_by = ?, review_duration_minutes = ? WHERE id = ? AND resolved_at IS NULL"
+  ).run(resolvedBy, duration, id);
 }
 
 export function resolveHauntingsByPR(prOwner: string, prRepo: string, prNumber: number, resolvedBy: ResolvedBy): Haunting[] {
   const db = getDatabase();
   const hauntings = getActiveHauntingByPR(prOwner, prRepo, prNumber);
-  const stmt = db.prepare(
-    "UPDATE hauntings SET resolved_at = datetime('now'), resolved_by = ? WHERE id = ? AND resolved_at IS NULL"
-  );
   for (const h of hauntings) {
-    stmt.run(resolvedBy, h.id);
+    resolveHaunting(h.id, resolvedBy);
   }
   return hauntings;
 }
@@ -81,11 +85,8 @@ export function resolveHauntingsByPR(prOwner: string, prRepo: string, prNumber: 
 export function resolveAllForUser(targetUser: string, resolvedBy: ResolvedBy): Haunting[] {
   const db = getDatabase();
   const hauntings = getActiveHauntingsForUser(targetUser);
-  const stmt = db.prepare(
-    "UPDATE hauntings SET resolved_at = datetime('now'), resolved_by = ? WHERE id = ? AND resolved_at IS NULL"
-  );
   for (const h of hauntings) {
-    stmt.run(resolvedBy, h.id);
+    resolveHaunting(h.id, resolvedBy);
   }
   return hauntings;
 }
@@ -108,22 +109,27 @@ export function recordReply(hauntingId: number, channelId: string): void {
   `).run(hauntingId, channelId);
 }
 
-export function getDrawnCards(hauntingId: number): string[] {
-  const db = getDatabase();
-  const rows = db.prepare(
-    'SELECT card_name FROM tarot_draws WHERE haunting_id = ?'
-  ).all(hauntingId) as { card_name: string }[];
-  return rows.map((r) => r.card_name);
+// --- Tarot collection (kept for pack system) ---
+
+export interface CollectionEntry {
+  card_name: string;
+  first_seen_at: string;
+  times_drawn: number;
 }
 
-export function recordDraw(hauntingId: number, cardName: string, userId: string): boolean {
+export function getUserCollection(userId: string): CollectionEntry[] {
   const db = getDatabase();
-  // Record per-haunting draw
-  db.prepare(
-    'INSERT OR IGNORE INTO tarot_draws (haunting_id, card_name) VALUES (?, ?)'
-  ).run(hauntingId, cardName);
+  return db.prepare(
+    'SELECT card_name, first_seen_at, times_drawn FROM user_collection WHERE user_id = ? ORDER BY first_seen_at ASC'
+  ).all(userId) as CollectionEntry[];
+}
 
-  // Record/update global user collection, return whether this is a lifetime first
+/**
+ * Add a tarot card to a user's lifetime collection (called from pack system).
+ * Returns true if this is a lifetime first.
+ */
+export function addTarotToCollection(userId: string, cardName: string): boolean {
+  const db = getDatabase();
   const result = db.prepare(`
     INSERT INTO user_collection (user_id, card_name)
     VALUES (?, ?)
@@ -138,15 +144,10 @@ export function recordDraw(hauntingId: number, cardName: string, userId: string)
   ).times_drawn === 1;
 }
 
-export interface CollectionEntry {
-  card_name: string;
-  first_seen_at: string;
-  times_drawn: number;
-}
-
-export function getUserCollection(userId: string): CollectionEntry[] {
+export function getTarotCollectionCount(userId: string): number {
   const db = getDatabase();
-  return db.prepare(
-    'SELECT card_name, first_seen_at, times_drawn FROM user_collection WHERE user_id = ? ORDER BY first_seen_at ASC'
-  ).all(userId) as CollectionEntry[];
+  const row = db.prepare(
+    'SELECT COUNT(*) as count FROM user_collection WHERE user_id = ?'
+  ).get(userId) as { count: number };
+  return row.count;
 }

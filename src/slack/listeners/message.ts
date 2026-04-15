@@ -5,10 +5,11 @@ import { shouldReply } from '../../engine/ratelimit';
 import { pickRandom, formatMessage } from '../messages/formatter';
 import { WHISPER_MESSAGES, SPECTER_MESSAGES, POLTERGEIST_MESSAGES, BANSHEE_MESSAGES } from '../messages/pools';
 import { CURSE_LIFTED_GITHUB } from '../messages/announcements';
-import { drawTarotCard } from '../messages/tarot';
 import { isGitHubConfigured, getPRStatus, isPRResolved } from '../../github/client';
 import { HauntingContext, Haunting } from '../../types';
 import { config } from '../../config';
+import { awardSP, SP } from '../../engine/spirit-points';
+import { PACK_NAMES } from '../messages/packs-notify';
 
 const TIER_POOLS = {
   1: WHISPER_MESSAGES,
@@ -53,7 +54,7 @@ export function registerMessageListener(app: App): void {
         if (isGitHubConfigured()) {
           const status = await getPRStatus(haunting.pr_owner, haunting.pr_repo, haunting.pr_number);
           if (status && isPRResolved(status)) {
-            // PR is done -- lift the curse silently
+            // PR is done -- lift the curse and award SP
             resolveHaunting(haunting.id, 'github_review');
             const ctx = buildContext(haunting);
             const announcement = formatMessage(pickRandom(CURSE_LIFTED_GITHUB), ctx);
@@ -61,6 +62,17 @@ export function registerMessageListener(app: App): void {
               channel: haunting.channel_id,
               text: announcement,
             });
+
+            // Award resolution SP (speed bonuses handled in handler/resolution path)
+            const result = awardSP(haunting.target_user, SP.HAUNTING_RESOLVED, 'haunting_resolved', haunting.id);
+
+            // Notify about packs earned
+            for (const pack of result.packsEarned) {
+              await client.chat.postMessage({
+                channel: event.channel,
+                text: `:package: *A ${PACK_NAMES[pack.type]} materializes in the void.* Type \`/haunt-open\` to unseal it.`,
+              });
+            }
             continue;
           }
         }
@@ -75,42 +87,26 @@ export function registerMessageListener(app: App): void {
           tier_emoji: tier.emoji,
         };
 
-        // 60% chance of a tarot reading instead of a regular message
-        if (Math.random() < 0.6) {
-          const draw = drawTarotCard(ctx, haunting.id, haunting.target_user);
-          await say({
-            text: draw.text,
-            blocks: draw.blocks as never[],
-            thread_ts: event.ts,
-          });
-
-          // Full deck collected -- post a dramatic channel event
-          if (draw.isFullDeck) {
-            await client.chat.postMessage({
-              channel: haunting.channel_id,
-              text: [
-                `:rotating_light: :flower_playing_cards: *THE DECK IS COMPLETE* :flower_playing_cards: :rotating_light:`,
-                ``,
-                `<@${haunting.target_user}> has collected all 12 tarot cards while ignoring <${haunting.pr_url}|PR #${haunting.pr_number}>.`,
-                ``,
-                `_The full Major Arcana has been revealed. The spirits have spoken with every voice they have. The curse reaches its final form._`,
-                ``,
-                `*${formatElapsed(haunting.created_at)}* of haunting. Every card drawn. Every omen ignored. This is beyond a haunting now — this is *legend*.`,
-              ].join('\n'),
-            });
-          }
-        } else {
-          const pool = TIER_POOLS[tier.tier as keyof typeof TIER_POOLS];
-          const template = pickRandom(pool);
-          const message = formatMessage(template, ctx);
-          await say({
-            text: `${tier.emoji} ${message}`,
-            thread_ts: event.ts,
-          });
-        }
+        // All replies are tier-based spooky messages
+        const pool = TIER_POOLS[tier.tier as keyof typeof TIER_POOLS];
+        const template = pickRandom(pool);
+        const message = formatMessage(template, ctx);
+        await say({
+          text: `${tier.emoji} ${message}`,
+          thread_ts: event.ts,
+        });
 
         recordReply(haunting.id, event.channel);
         repliesSent++;
+
+        // Award SP trickle for each haunting reply
+        const spResult = awardSP(haunting.target_user, SP.HAUNTING_REPLY, 'haunting_reply', haunting.id);
+        for (const pack of spResult.packsEarned) {
+          await client.chat.postMessage({
+            channel: event.channel,
+            text: `:package: *A ${PACK_NAMES[pack.type]} materializes in the void.* Type \`/haunt-open\` to unseal it.`,
+          });
+        }
       }
     } catch (error) {
       console.error('[haunt] Error handling message:', error);

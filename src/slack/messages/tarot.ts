@@ -1,15 +1,18 @@
-import { HauntingContext } from '../../types.js';
-import { formatMessage, pickRandom } from './formatter.js';
-import { getDrawnCards, recordDraw, getUserCollection } from '../../db/hauntings.js';
+/**
+ * Tarot card definitions for the Haunt bot.
+ *
+ * Cards are now obtained exclusively through booster packs.
+ * This file defines the deck and provides helpers for display.
+ */
 
-interface TarotCard {
+export interface TarotCard {
   numeral: string;
   name: string;
   image: string;
   readings: string[];
 }
 
-const DECK: TarotCard[] = [
+export const DECK: TarotCard[] = [
   {
     numeral: 'XIII',
     name: 'DEATH',
@@ -134,91 +137,10 @@ const DECK: TarotCard[] = [
 
 export const DECK_SIZE = DECK.length;
 
-export interface TarotDraw {
-  blocks: object[];
-  text: string;
-  cardName: string;
-  collected: number;
-  isFullDeck: boolean;
-}
+/** All tarot card names */
+export const TAROT_CARD_NAMES = DECK.map((c) => c.name);
 
-export function drawTarotCard(context: HauntingContext, hauntingId: number, userId: string): TarotDraw {
-  const drawnNames = getDrawnCards(hauntingId);
-  const drawnSet = new Set(drawnNames);
-
-  // Prefer cards not yet collected for this haunting
-  const unseen = DECK.filter((c) => !drawnSet.has(c.name));
-  const card = unseen.length > 0 ? pickRandom(unseen) : pickRandom(DECK);
-
-  // Record the draw (per-haunting + global collection)
-  const isLifetimeFirst = recordDraw(hauntingId, card.name, userId);
-
-  const isNewThisHaunting = !drawnSet.has(card.name);
-  const collected = isNewThisHaunting ? drawnSet.size + 1 : drawnSet.size;
-  const isFullDeck = collected >= DECK_SIZE;
-
-  // Global collection count for this user
-  const globalCollection = getUserCollection(userId);
-  const globalCount = globalCollection.length;
-
-  const reading = formatMessage(pickRandom(card.readings), context);
-  const fallbackText = `${card.name} - ${reading}`;
-
-  // Haunting deck progress bar
-  const filled = '▰'.repeat(collected);
-  const empty = '▱'.repeat(DECK_SIZE - collected);
-  let progressText = `${filled}${empty}  *${collected}/${DECK_SIZE}* this curse`;
-  if (isNewThisHaunting) {
-    progressText = `:new: *NEW CARD* · ${progressText}`;
-  }
-
-  // Global collection line
-  let globalText = `:flower_playing_cards: Lifetime collection: *${globalCount}/${DECK_SIZE}*`;
-  if (isLifetimeFirst) {
-    globalText = `:star2: *FIRST TIME DRAW!* · ${globalText}`;
-  }
-
-  const blocks: object[] = [
-    {
-      type: 'image',
-      image_url: card.image,
-      alt_text: `${card.numeral} · ${card.name}`,
-    },
-    {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `:flower_playing_cards:  *${card.numeral} · ${card.name}*  :flower_playing_cards:\n\n_${reading}_`,
-      },
-    },
-    {
-      type: 'context',
-      elements: [
-        {
-          type: 'mrkdwn',
-          text: progressText,
-        },
-      ],
-    },
-    {
-      type: 'context',
-      elements: [
-        {
-          type: 'mrkdwn',
-          text: globalText,
-        },
-      ],
-    },
-    {
-      type: 'context',
-      elements: [
-        {
-          type: 'mrkdwn',
-          text: `${context.tier_emoji} *${context.tier_name}* tier  ·  haunted for *${context.elapsed}*  ·  ${context.pr_url}`,
-        },
-      ],
-    },
-  ];
-
-  return { blocks, text: fallbackText, cardName: card.name, collected, isFullDeck };
+/** Look up a card by name */
+export function getCard(name: string): TarotCard | undefined {
+  return DECK.find((c) => c.name === name);
 }

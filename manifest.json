@@ -27,6 +27,24 @@
         "description": "View your tarot card collection",
         "usage_hint": "[me]",
         "should_escape": false
+      },
+      {
+        "command": "/haunt-open",
+        "description": "Open a booster pack",
+        "usage_hint": "",
+        "should_escape": false
+      },
+      {
+        "command": "/haunt-profile",
+        "description": "View your Spirit Points, stats, and pack inventory",
+        "usage_hint": "",
+        "should_escape": false
+      },
+      {
+        "command": "/haunt-achievements",
+        "description": "View your achievement progress",
+        "usage_hint": "",
+        "should_escape": false
       }
     ]
   },
@@ -51,7 +69,7 @@
       ]
     },
     "interactivity": {
-      "is_enabled": false
+      "is_enabled": true
     },
     "org_deploy_enabled": false,
     "socket_mode_enabled": true,

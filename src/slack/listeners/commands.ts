@@ -11,7 +11,19 @@ import { getTier, formatElapsed } from '../../engine/escalation';
 import { pickRandom, formatMessage } from '../messages/formatter';
 import { CURSE_LIFTED_MANUAL } from '../messages/announcements';
 import { HauntingContext } from '../../types';
-import { DECK_SIZE } from '../messages/tarot';
+import { DECK_SIZE, DECK } from '../messages/tarot';
+import { getUnopenedPacks, getPack, getUnopenedPacksByType } from '../../db/packs';
+import { getOrCreatePackState } from './actions';
+import { buildPackOpenMessage } from '../messages/packs';
+import { PACK_NAMES } from '../messages/packs-notify';
+import { getRuneCollection, getRelicCollection } from '../../db/collections';
+import { getUserStats } from '../../db/spirit-points';
+import { getAllAchievements } from '../../db/achievements';
+import { RUNES, RUNE_COUNT, formatRuneDisplay } from '../messages/runes';
+import { RELICS, formatRelicDisplay } from '../messages/relics';
+import { ACHIEVEMENT_DEFS, getAchievementDef } from '../messages/achievements';
+import { RUNE_MAX_LEVEL } from '../../db/collections';
+import { getAsset } from '../../assets';
 
 export function registerCommands(app: App): void {
   // /haunt-banish [PR_URL | all]
@@ -146,67 +158,233 @@ export function registerCommands(app: App): void {
     }
   });
 
-  // /haunt-collection
+  // /haunt-collection — All three collection types
   app.command('/haunt-collection', async ({ command, ack, respond }) => {
     await ack();
 
     try {
-      const collection = getUserCollection(command.user_id);
+      const userId = command.user_id;
+      const tarotCollection = getUserCollection(userId);
+      const runeCollection = getRuneCollection(userId);
+      const relicCollection = getRelicCollection(userId);
 
-      if (collection.length === 0) {
-        await respond({
-          response_type: 'ephemeral',
-          text: ':flower_playing_cards: _Your collection is empty. You have yet to be haunted by the tarot. Lucky you... for now._',
-        });
-        return;
+      const sections: string[] = [];
+
+      // --- Tarot Section ---
+      const tarotFilled = '▰'.repeat(tarotCollection.length);
+      const tarotEmpty = '▱'.repeat(DECK_SIZE - tarotCollection.length);
+      sections.push(`:flower_playing_cards: *Tarot Cards*  ${tarotFilled}${tarotEmpty}  *${tarotCollection.length}/${DECK_SIZE}*`);
+
+      const ownedTarot = new Set(tarotCollection.map((c) => c.card_name));
+      for (const card of DECK) {
+        if (ownedTarot.has(card.name)) {
+          const entry = tarotCollection.find((c) => c.card_name === card.name)!;
+          sections.push(`:white_check_mark: *${card.numeral} · ${card.name}* — drawn ${entry.times_drawn}x`);
+        } else {
+          sections.push(`:black_square_button: _${card.numeral} · ${card.name}_ — ???`);
+        }
       }
 
-      const cardNames: Record<string, string> = {
-        'DEATH': 'XIII · Death',
-        'THE TOWER': 'XVI · The Tower',
-        'THE HANGED MAN': 'XII · The Hanged Man',
-        'THE DEVIL': 'XV · The Devil',
-        'WHEEL OF FORTUNE': 'X · Wheel of Fortune',
-        'THE MOON': 'XVIII · The Moon',
-        'JUSTICE': 'XI · Justice',
-        'THE HERMIT': 'IX · The Hermit',
-        'THE EMPEROR': 'IV · The Emperor',
-        'THE FOOL': '0 · The Fool',
-        'THE CHARIOT': 'VII · The Chariot',
-        'THE STAR': 'XVII · The Star',
-      };
+      sections.push('');
 
-      const allCards = Object.keys(cardNames);
-      const ownedSet = new Set(collection.map((c) => c.card_name));
+      // --- Rune Section ---
+      const runeFilled = '▰'.repeat(runeCollection.length);
+      const runeEmpty = '▱'.repeat(RUNE_COUNT - runeCollection.length);
+      sections.push(`:sparkle: *Runes*  ${runeFilled}${runeEmpty}  *${runeCollection.length}/${RUNE_COUNT}*`);
 
-      const lines = allCards.map((name) => {
-        if (ownedSet.has(name)) {
-          const entry = collection.find((c) => c.card_name === name)!;
-          return `:white_check_mark: *${cardNames[name]}* — drawn ${entry.times_drawn}x`;
+      const ownedRunes = new Map(runeCollection.map((r) => [r.rune_name, r]));
+      for (const rune of RUNES) {
+        const entry = ownedRunes.get(rune.name);
+        if (entry) {
+          sections.push(`:white_check_mark: ${formatRuneDisplay(rune.name, entry.level)}`);
+        } else {
+          const asset = getAsset('rune', rune.name);
+          const icon = asset.type === 'emoji' ? asset.text : ':grey_question:';
+          sections.push(`:black_square_button: _${icon} ${rune.name}_ — ???`);
         }
-        return `:black_square_button: _${cardNames[name]}_ — ???`;
-      });
+      }
 
-      const filled = '▰'.repeat(collection.length);
-      const empty = '▱'.repeat(DECK_SIZE - collection.length);
+      sections.push('');
+
+      // --- Relic Section ---
+      sections.push(`:trophy: *Relics*  *${relicCollection.length}/${RELICS.length}*`);
+
+      const ownedRelics = new Set(relicCollection.map((r) => r.relic_name));
+      for (const relic of RELICS) {
+        if (ownedRelics.has(relic.name)) {
+          sections.push(`:white_check_mark: ${formatRelicDisplay(relic)}`);
+        } else {
+          sections.push(`:lock: _${relic.name}_ — ???`);
+        }
+      }
 
       await respond({
         response_type: 'ephemeral',
-        text: [
-          `:flower_playing_cards: *Your Tarot Collection*  ${filled}${empty}  *${collection.length}/${DECK_SIZE}*`,
-          '',
-          ...lines,
-          '',
-          collection.length >= DECK_SIZE
-            ? ':star2: _You have collected every card. The spirits know you well._'
-            : `:ghost: _${DECK_SIZE - collection.length} card${DECK_SIZE - collection.length === 1 ? '' : 's'} remain hidden in the void..._`,
-        ].join('\n'),
+        text: sections.join('\n'),
       });
     } catch (error) {
       console.error('[haunt] Error handling /haunt-collection:', error);
       await respond({
         response_type: 'ephemeral',
         text: ':warning: The deck is scattered. Could not retrieve your collection.',
+      });
+    }
+  });
+
+  // /haunt-open — Open a booster pack
+  app.command('/haunt-open', async ({ command, ack, respond }) => {
+    await ack();
+
+    try {
+      const packs = getUnopenedPacks(command.user_id);
+
+      if (packs.length === 0) {
+        await respond({
+          response_type: 'ephemeral',
+          text: ':package: _No unopened packs. Earn Spirit Points to receive more. The void is patient._',
+        });
+        return;
+      }
+
+      // If only one pack, open it directly
+      if (packs.length === 1) {
+        const pack = packs[0];
+        const state = getOrCreatePackState(pack.id, pack.pack_type, command.user_id);
+        const message = buildPackOpenMessage(pack.id, pack.pack_type, state.items);
+        await respond({
+          response_type: 'ephemeral',
+          text: message.text,
+          blocks: message.blocks as never[],
+        });
+        return;
+      }
+
+      // Multiple packs — show inventory and let user pick
+      const lines = packs.map((p, i) => {
+        const name = PACK_NAMES[p.pack_type];
+        return `*${i + 1}.* ${name} _(earned ${p.earned_at})_`;
+      });
+
+      // Auto-open the first pack (most common UX)
+      const firstPack = packs[0];
+      const state = getOrCreatePackState(firstPack.id, firstPack.pack_type, command.user_id);
+      const message = buildPackOpenMessage(firstPack.id, firstPack.pack_type, state.items);
+
+      await respond({
+        response_type: 'ephemeral',
+        text: message.text,
+        blocks: [
+          {
+            type: 'section',
+            text: {
+              type: 'mrkdwn',
+              text: `:package: *You have ${packs.length} unopened packs:*\n${lines.join('\n')}\n\n_Opening the first pack..._`,
+            },
+          },
+          ...message.blocks,
+        ] as never[],
+      });
+    } catch (error) {
+      console.error('[haunt] Error handling /haunt-open:', error);
+      await respond({
+        response_type: 'ephemeral',
+        text: ':warning: The pack crumbles to dust. Something went wrong.',
+      });
+    }
+  });
+
+  // /haunt-profile — View SP, stats, pack inventory
+  app.command('/haunt-profile', async ({ command, ack, respond }) => {
+    await ack();
+
+    try {
+      const userId = command.user_id;
+      const stats = getUserStats(userId);
+      const packCounts = getUnopenedPacksByType(userId);
+      const tarotCount = getUserCollection(userId).length;
+      const runeCount = getRuneCollection(userId).length;
+      const relicCount = getRelicCollection(userId).length;
+
+      const totalPacks = packCounts.spectral + packCounts.arcana + packCounts.relic;
+      const packLine = totalPacks > 0
+        ? [
+            packCounts.spectral > 0 ? `${packCounts.spectral}x Spectral` : null,
+            packCounts.arcana > 0 ? `${packCounts.arcana}x Arcana` : null,
+            packCounts.relic > 0 ? `${packCounts.relic}x Relic` : null,
+          ].filter(Boolean).join(', ')
+        : '_none_';
+
+      const lines = [
+        `:ghost: *Your Haunted Profile*`,
+        '',
+        `:sparkles: *Spirit Points:* ${stats.total_sp} SP`,
+        `:package: *Unopened Packs:* ${packLine}${totalPacks > 0 ? ' — use `/haunt-open`' : ''}`,
+        '',
+        `*Stats*`,
+        `:skull: Times haunted: ${stats.times_haunted}`,
+        `:crystal_ball: Hauntings cast: ${stats.times_invoked}`,
+        `:white_check_mark: Hauntings resolved: ${stats.hauntings_resolved}`,
+        `:zap: Fast reviews (<4h): ${stats.fast_reviews}`,
+        '',
+        `*Collections*`,
+        `:flower_playing_cards: Tarot: ${tarotCount}/${DECK_SIZE}`,
+        `:sparkle: Runes: ${runeCount}/${RUNE_COUNT}`,
+        `:trophy: Relics: ${relicCount}/${RELICS.length}`,
+        '',
+        `_Use \`/haunt-collection\` for full details, \`/haunt-achievements\` for progress._`,
+      ];
+
+      await respond({
+        response_type: 'ephemeral',
+        text: lines.join('\n'),
+      });
+    } catch (error) {
+      console.error('[haunt] Error handling /haunt-profile:', error);
+      await respond({
+        response_type: 'ephemeral',
+        text: ':warning: The spirits cannot read your aura right now.',
+      });
+    }
+  });
+
+  // /haunt-achievements — View achievement progress
+  app.command('/haunt-achievements', async ({ command, ack, respond }) => {
+    await ack();
+
+    try {
+      const userId = command.user_id;
+      const progress = getAllAchievements(userId);
+      const progressMap = new Map(progress.map((a) => [a.achievement, a]));
+
+      const lines: string[] = [':trophy: *Achievements*', ''];
+
+      for (const def of ACHIEVEMENT_DEFS) {
+        const entry = progressMap.get(def.id);
+        const current = entry?.progress ?? 0;
+        const completed = !!entry?.completed_at;
+
+        // Progress bar
+        const pctFilled = Math.min(Math.floor((current / def.target) * 10), 10);
+        const bar = '▰'.repeat(pctFilled) + '▱'.repeat(10 - pctFilled);
+
+        const status = completed ? ':white_check_mark:' : ':black_square_button:';
+        const relicNote = def.hasRelic ? ' :gift:' : '';
+        lines.push(`${status} *${def.name}*${relicNote} — _${def.description}_`);
+        lines.push(`   ${bar}  ${current}/${def.target}${completed ? '  :star2: COMPLETE' : ''}`);
+      }
+
+      lines.push('');
+      lines.push('_:gift: = unlocks a relic_');
+
+      await respond({
+        response_type: 'ephemeral',
+        text: lines.join('\n'),
+      });
+    } catch (error) {
+      console.error('[haunt] Error handling /haunt-achievements:', error);
+      await respond({
+        response_type: 'ephemeral',
+        text: ':warning: The achievement scroll is illegible right now.',
       });
     }
   });

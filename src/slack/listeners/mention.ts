@@ -4,6 +4,8 @@ import { createHaunting } from '../../db/hauntings';
 import { pickRandom, formatMessage } from '../messages/formatter';
 import { CURSE_CAST_MESSAGES } from '../messages/announcements';
 import { HauntingContext } from '../../types';
+import { incrementStat, setLastHauntedAt } from '../../db/spirit-points';
+import { checkAchievements } from '../../engine/achievements';
 
 // Matches: <@BOT_ID> <@USER_ID> <URL|label> or <@BOT_ID> <@USER_ID> URL
 const MENTION_REGEX = /<@(\w+)>\s+<@(\w+)>\s+<?([^|>\s]+)/;
@@ -66,8 +68,22 @@ export function registerMentionListener(app: App): void {
           elapsed: 'moments',
         };
 
+        // Track stats
+        incrementStat(haunting.target_user, 'times_haunted');
+        setLastHauntedAt(haunting.target_user);
+        incrementStat(event.user, 'times_invoked');
+
+        // Check achievements for both target and invoker
+        const targetAchievements = checkAchievements(haunting.target_user, 'haunting_created');
+        const invokerAchievements = checkAchievements(event.user, 'haunting_created');
+
         const announcement = formatMessage(pickRandom(CURSE_CAST_MESSAGES), ctx);
         await say({ text: announcement });
+
+        // Announce achievement unlocks
+        for (const msg of [...targetAchievements.announcements, ...invokerAchievements.announcements]) {
+          await say({ text: msg });
+        }
       } catch (err: unknown) {
         if (err instanceof Error && err.message.includes('UNIQUE constraint failed')) {
           await say({

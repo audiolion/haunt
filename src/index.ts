@@ -3,6 +3,7 @@ import { initDatabase, closeDatabase } from './db/database';
 import { registerMentionListener } from './slack/listeners/mention';
 import { registerMessageListener } from './slack/listeners/message';
 import { registerCommands } from './slack/listeners/commands';
+import { registerActionListeners } from './slack/listeners/actions';
 import { startWebhookServer, stopWebhookServer } from './github/server';
 import { config } from './config';
 
@@ -20,6 +21,7 @@ async function main() {
   registerMentionListener(app);
   registerMessageListener(app);
   registerCommands(app);
+  registerActionListeners(app);
   console.log('[haunt] Slack listeners registered');
 
   // Start GitHub webhook server if configured
