@@ -3,6 +3,8 @@
  *
  * Cards are now obtained exclusively through booster packs.
  * This file defines the deck and provides helpers for display.
+ * Image URLs are managed in src/assets.ts — the `image` field here
+ * is kept for backward compatibility but assets.ts is the source of truth.
  */
 
 export interface TarotCard {
@@ -16,7 +18,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'XIII',
     name: 'DEATH',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/death.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-death.png',
     readings: [
       'The PR that refuses to die. {pr_number} lingers in the space between merged and abandoned. Only your review can grant it peace, {target}.',
       'An ending is required before a new beginning. {target}, let {pr_number} pass on. It has waited *{elapsed}*.',
@@ -26,7 +28,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'XVI',
     name: 'THE TOWER',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/tower.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-tower.png',
     readings: [
       'The Tower crumbles. A codebase left unreviewed decays from within. {pr_number} has waited *{elapsed}*, {target}. The collapse approaches.',
       'Lightning strikes the tower of technical debt. {target}, only your review of {pr_number} can prevent the fall.',
@@ -36,7 +38,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'XII',
     name: 'THE HANGED MAN',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/hanged-man.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-hanged-man.png',
     readings: [
       'Suspended in limbo. {pr_number} hangs between worlds, {target}. *{elapsed}* of waiting. A new perspective is needed: yours.',
       '{target}, the Hanged Man sees the world differently. Perhaps review {pr_number} and gain enlightenment. Or just, you know, approve it.',
@@ -46,7 +48,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'XV',
     name: 'THE DEVIL',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/devil.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-devil.png',
     readings: [
       'You are bound, {target}. Chained to {pr_number} by your own neglect. The Devil grins. *{elapsed}* in bondage.',
       'The Devil whispers: "Ignore it a little longer..." Do not listen, {target}. Break free. Review {pr_number}.',
@@ -56,7 +58,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'X',
     name: 'WHEEL OF FORTUNE',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/wheel-of-fortune.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-wheel-of-fortune.png',
     readings: [
       'The wheel turns, {target}. Today you are the reviewer; tomorrow, the reviewed. {pr_number} awaits. *{elapsed}*.',
       'Fortune favors the bold. Be bold, {target}. Review {pr_number}. The wheel has been spinning for *{elapsed}*.',
@@ -66,7 +68,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'XVIII',
     name: 'THE MOON',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/moon.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-moon.png',
     readings: [
       'Illusions cloud your judgment, {target}. You think {pr_number} can wait. The Moon reveals the truth: *{elapsed}* have passed.',
       'Hidden dangers lurk in unreviewed code. The Moon illuminates {pr_number}, {target}. Look closer. *{elapsed}*.',
@@ -76,7 +78,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'XI',
     name: 'JUSTICE',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/justice.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-justice.png',
     readings: [
       'The scales tip. {target}, *{elapsed}* of imbalance. Justice demands you review {pr_number}. Restore equilibrium.',
       'Justice is blind, but she can read diffs. {target}, the verdict is clear: review {pr_number}. *{elapsed}* of deliberation is enough.',
@@ -86,7 +88,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'IX',
     name: 'THE HERMIT',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/hermit.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-hermit.png',
     readings: [
       'The Hermit retreats from responsibility. But {pr_number} follows you into solitude, {target}. *{elapsed}*.',
       'Seek the wisdom within, {target}. The Hermit\'s lantern reveals {pr_number} waiting in the darkness. *{elapsed}*.',
@@ -96,7 +98,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'IV',
     name: 'THE EMPEROR',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/emperor.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-emperor.png',
     readings: [
       'The Emperor commands order. {target}, your domain is chaos until {pr_number} is reviewed. *{elapsed}* of disorder.',
       'Authority demands responsibility. {target}, the Emperor decrees: review {pr_number}. *{elapsed}* is long enough.',
@@ -106,7 +108,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: '0',
     name: 'THE FOOL',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/fool.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-fool.png',
     readings: [
       'The Fool walks blissfully toward the edge. {target}, ignoring {pr_number} for *{elapsed}* is a leap of faith no one asked for.',
       'Innocence or ignorance? The Fool doesn\'t know {pr_number} exists. But you do, {target}. *{elapsed}*.',
@@ -116,7 +118,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'VII',
     name: 'THE CHARIOT',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/chariot.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-chariot.png',
     readings: [
       'Victory is within reach, {target}. Seize the reins. Review {pr_number} and ride triumphant. *{elapsed}* on the battlefield.',
       'The Chariot charges forward. Will you lead or be trampled, {target}? {pr_number} waits for *{elapsed}*.',
@@ -126,7 +128,7 @@ export const DECK: TarotCard[] = [
   {
     numeral: 'XVII',
     name: 'THE STAR',
-    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/star.png',
+    image: 'https://raw.githubusercontent.com/audiolion/haunt/main/assets/tarot-star.png',
     readings: [
       'Hope fades like a dying star. {target}, {pr_number} once shone bright. *{elapsed}* in darkness. Renew it with your review.',
       'The Star promises renewal. {target}, be the light. Review {pr_number} and restore hope. *{elapsed}* of waiting.',

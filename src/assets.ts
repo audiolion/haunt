@@ -2,58 +2,86 @@
  * Centralized asset map for all collectible items.
  *
  * Each item has a `placeholder` (emoji/text for Slack mrkdwn) and an `image`
- * (URL for Block Kit image blocks). When pixel art is ready, set the `image`
- * field and the rendering helpers will automatically switch to image blocks.
+ * (URL for Block Kit image blocks). Pack assets support multiple variants
+ * that are chosen at random.
  */
+
+import { pickRandom } from './slack/messages/formatter';
+
+const BASE_URL = 'https://raw.githubusercontent.com/audiolion/haunt/main/assets';
 
 export interface Asset {
   placeholder: string;
   image: string | null;
 }
 
+export const CARD_BACK_IMAGE = `${BASE_URL}/card-back.png`;
+
 export const TAROT_ASSETS: Record<string, Asset> = {
-  'DEATH': { placeholder: ':skull_and_crossbones:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/death.png' },
-  'THE TOWER': { placeholder: ':european_castle:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/tower.png' },
-  'THE HANGED MAN': { placeholder: ':knot:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/hanged-man.png' },
-  'THE DEVIL': { placeholder: ':smiling_imp:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/devil.png' },
-  'WHEEL OF FORTUNE': { placeholder: ':ferris_wheel:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/wheel-of-fortune.png' },
-  'THE MOON': { placeholder: ':crescent_moon:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/moon.png' },
-  'JUSTICE': { placeholder: ':scales:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/justice.png' },
-  'THE HERMIT': { placeholder: ':candle:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/hermit.png' },
-  'THE EMPEROR': { placeholder: ':crown:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/emperor.png' },
-  'THE FOOL': { placeholder: ':clown_face:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/fool.png' },
-  'THE CHARIOT': { placeholder: ':horse_racing:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/chariot.png' },
-  'THE STAR': { placeholder: ':star2:', image: 'https://raw.githubusercontent.com/audiolion/haunt/main/tarots/star.png' },
+  'DEATH': { placeholder: ':skull_and_crossbones:', image: `${BASE_URL}/tarot-death.png` },
+  'THE TOWER': { placeholder: ':european_castle:', image: `${BASE_URL}/tarot-tower.png` },
+  'THE HANGED MAN': { placeholder: ':knot:', image: `${BASE_URL}/tarot-hanged-man.png` },
+  'THE DEVIL': { placeholder: ':smiling_imp:', image: `${BASE_URL}/tarot-devil.png` },
+  'WHEEL OF FORTUNE': { placeholder: ':ferris_wheel:', image: `${BASE_URL}/tarot-wheel-of-fortune.png` },
+  'THE MOON': { placeholder: ':crescent_moon:', image: `${BASE_URL}/tarot-moon.png` },
+  'JUSTICE': { placeholder: ':scales:', image: `${BASE_URL}/tarot-justice.png` },
+  'THE HERMIT': { placeholder: ':candle:', image: `${BASE_URL}/tarot-hermit.png` },
+  'THE EMPEROR': { placeholder: ':crown:', image: `${BASE_URL}/tarot-emperor.png` },
+  'THE FOOL': { placeholder: ':clown_face:', image: `${BASE_URL}/tarot-fool.png` },
+  'THE CHARIOT': { placeholder: ':horse_racing:', image: `${BASE_URL}/tarot-chariot.png` },
+  'THE STAR': { placeholder: ':star2:', image: `${BASE_URL}/tarot-star.png` },
 };
 
 export const RUNE_ASSETS: Record<string, Asset> = {
-  'Algiz': { placeholder: 'ᛉ', image: null },
-  'Kenaz': { placeholder: 'ᚲ', image: null },
-  'Raido': { placeholder: 'ᚱ', image: null },
-  'Thurisaz': { placeholder: 'ᚦ', image: null },
-  'Ansuz': { placeholder: 'ᚨ', image: null },
-  'Gebo': { placeholder: 'ᚷ', image: null },
-  'Wunjo': { placeholder: 'ᚹ', image: null },
-  'Hagalaz': { placeholder: 'ᚺ', image: null },
+  'Algiz': { placeholder: 'ᛉ', image: `${BASE_URL}/rune-algiz.png` },
+  'Kenaz': { placeholder: 'ᚲ', image: `${BASE_URL}/rune-kenaz.png` },
+  'Raido': { placeholder: 'ᚱ', image: `${BASE_URL}/rune-raido.png` },
+  'Thurisaz': { placeholder: 'ᚦ', image: `${BASE_URL}/rune-thurisaz.png` },
+  'Ansuz': { placeholder: 'ᚨ', image: `${BASE_URL}/rune-ansuz.png` },
+  'Gebo': { placeholder: 'ᚷ', image: `${BASE_URL}/rune-gebo.png` },
+  'Wunjo': { placeholder: 'ᚹ', image: `${BASE_URL}/rune-wunjo.png` },
+  'Hagalaz': { placeholder: 'ᚺ', image: `${BASE_URL}/rune-hagalaz.png` },
 };
 
 export const RELIC_ASSETS: Record<string, Asset> = {
-  'The Crimson Hourglass': { placeholder: ':hourglass:', image: null },
-  'The Quicksilver Quill': { placeholder: ':feather:', image: null },
-  'The Iron Lantern': { placeholder: ':lantern:', image: null },
-  'The Obsidian Mirror': { placeholder: ':mirror:', image: null },
-  'The Hollow Crown': { placeholder: ':crown:', image: null },
-  'The Bone Key': { placeholder: ':old_key:', image: null },
-  'The Sigil of Warding': { placeholder: ':shield:', image: null },
-  "The Plague Doctor's Mask": { placeholder: ':face_with_medical_mask:', image: null },
-  'The Void Compass': { placeholder: ':compass:', image: null },
-  "The Lich's Grimoire": { placeholder: ':closed_book:', image: null },
+  'The Crimson Hourglass': { placeholder: ':hourglass:', image: `${BASE_URL}/relic-crimson-hourglass.png` },
+  'The Quicksilver Quill': { placeholder: ':feather:', image: `${BASE_URL}/relic-quicksilver-quill.png` },
+  'The Iron Lantern': { placeholder: ':lantern:', image: `${BASE_URL}/relic-iron-lantern.png` },
+  'The Obsidian Mirror': { placeholder: ':mirror:', image: `${BASE_URL}/relic-obsidian-mirror.png` },
+  'The Hollow Crown': { placeholder: ':crown:', image: `${BASE_URL}/relic-hollow-crown.png` },
+  'The Bone Key': { placeholder: ':old_key:', image: `${BASE_URL}/relic-bone-key.png` },
+  'The Sigil of Warding': { placeholder: ':shield:', image: `${BASE_URL}/relic-sigil-of-warding.png` },
+  "The Plague Doctor's Mask": { placeholder: ':face_with_medical_mask:', image: `${BASE_URL}/relic-plague-doctors-mask.png` },
+  'The Void Compass': { placeholder: ':compass:', image: `${BASE_URL}/relic-void-compass.png` },
+  "The Lich's Grimoire": { placeholder: ':closed_book:', image: `${BASE_URL}/relic-lichs-grimoire.png` },
 };
 
-export const PACK_ASSETS: Record<string, Asset> = {
-  'spectral': { placeholder: ':package:', image: null },
-  'arcana': { placeholder: ':crystal_ball:', image: null },
-  'relic': { placeholder: ':gift:', image: null },
+/** Pack assets with multiple art variants per type, chosen at random */
+export const PACK_VARIANTS: Record<string, { placeholder: string; images: string[] }> = {
+  'spectral': {
+    placeholder: ':package:',
+    images: [
+      `${BASE_URL}/spectral-the-seance.png`,
+      `${BASE_URL}/spectral-the-crypt.png`,
+      `${BASE_URL}/spectral-the-haunted-lantern.png`,
+    ],
+  },
+  'arcana': {
+    placeholder: ':crystal_ball:',
+    images: [
+      `${BASE_URL}/arcana-the-crystal-ball.png`,
+      `${BASE_URL}/arcana-the-celestial-tome.png`,
+      `${BASE_URL}/arcana-the-astrolabe.png`,
+    ],
+  },
+  'relic': {
+    placeholder: ':gift:',
+    images: [
+      `${BASE_URL}/relic-the-cursed-chest.png`,
+      `${BASE_URL}/relic-the-altar.png`,
+      `${BASE_URL}/relic-the-volcanic-forge.png`,
+    ],
+  },
 };
 
 /**
@@ -64,7 +92,14 @@ export function getAsset(
   category: 'tarot' | 'rune' | 'relic' | 'pack',
   name: string
 ): { type: 'image'; url: string; alt: string } | { type: 'emoji'; text: string } {
-  const maps = { tarot: TAROT_ASSETS, rune: RUNE_ASSETS, relic: RELIC_ASSETS, pack: PACK_ASSETS };
+  if (category === 'pack') {
+    const pack = PACK_VARIANTS[name];
+    if (!pack) return { type: 'emoji', text: ':grey_question:' };
+    if (pack.images.length > 0) return { type: 'image', url: pickRandom(pack.images), alt: `${name} pack` };
+    return { type: 'emoji', text: pack.placeholder };
+  }
+
+  const maps = { tarot: TAROT_ASSETS, rune: RUNE_ASSETS, relic: RELIC_ASSETS };
   const asset = maps[category]?.[name];
   if (!asset) return { type: 'emoji', text: ':grey_question:' };
   if (asset.image) return { type: 'image', url: asset.image, alt: name };

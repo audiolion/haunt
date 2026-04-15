@@ -1,5 +1,5 @@
 import { PackType, PackItem } from '../../types';
-import { getAsset, PACK_ASSETS } from '../../assets';
+import { getAsset, PACK_VARIANTS } from '../../assets';
 import { PACK_NAMES } from './packs-notify';
 import { getCard } from './tarot';
 import { getRuneDef } from './runes';
@@ -10,7 +10,7 @@ export function buildPackOpenMessage(
   packType: PackType,
   items: PackItem[]
 ): { text: string; blocks: object[] } {
-  const packAsset = PACK_ASSETS[packType];
+  const packAsset = PACK_VARIANTS[packType];
   const packEmoji = packAsset?.placeholder ?? ':package:';
 
   const blocks: object[] = [
@@ -64,7 +64,7 @@ export function buildRevealedMessage(
   items: PackItem[],
   revealedIndices: Set<number>
 ): { text: string; blocks: object[] } {
-  const packAsset = PACK_ASSETS[packType];
+  const packAsset = PACK_VARIANTS[packType];
   const packEmoji = packAsset?.placeholder ?? ':package:';
 
   const cardDisplays = items.map((item, i) => {
